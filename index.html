@@ -1,79 +1,82 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#2c3e50">
-<meta name="description" content="Finanzas Hogar - Control de finanzas familiares y negocios">
-<title>Finanzas Hogar v2</title>
-<link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="css/estilos.css">
-<link rel="stylesheet" href="css/dashboard.css">
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%232c3e50' width='180' height='180'/><text x='90' y='90' font-size='90' fill='%23fff' text-anchor='middle' dominant-baseline='middle' font-weight='bold'>FH</text></svg>">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2c3e50">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Finanzas">
+    <meta name="description" content="Control de finanzas de los negocios y del hogar">
+
+    <title>Finanzas Inteligentes</title>
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/estilos.css?v=3.0">
+    <link rel="stylesheet" href="/css/dashboard.css?v=3.0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%232c3e50'/><text x='50%' y='50%' font-size='60' fill='white' text-anchor='middle' dy='0.3em'>💰</text></svg>">
 </head>
 <body>
-<div id="app-container">
-<header class="app-header">
-<div class="header-content">
-<h1>💰 Finanzas Hogar</h1>
-<div class="header-status">
-<span id="firebase-status" class="status-dot offline" title="Estado Firebase"></span>
-<span id="storage-status" class="status-dot online" title="Almacenamiento local"></span>
-</div>
-</div>
-</header>
+    <!-- ENCABEZADO -->
+    <header class="encabezado">
+        <h1>💰 Finanzas Inteligentes</h1>
+        <div class="barra-periodo" id="barra-periodo">
+            <button id="mes-anterior" class="btn-periodo" aria-label="Mes anterior">◀</button>
+            <div id="periodo-texto" class="periodo-texto"></div>
+            <button id="mes-siguiente" class="btn-periodo" aria-label="Mes siguiente">▶</button>
+        </div>
+    </header>
 
-<nav class="app-nav">
-<button class="nav-btn active" data-tab="dashboard">📊 Dashboard</button>
-<button class="nav-btn" data-tab="ingresos">💵 Ingresos</button>
-<button class="nav-btn" data-tab="gastos">💸 Gastos</button>
-<button class="nav-btn" data-tab="flujos">🔄 Flujos</button>
-<button class="nav-btn" data-tab="config">⚙️ Config</button>
-</nav>
+    <!-- CONTENIDO -->
+    <main class="contenedor">
+        <section id="tab-resumen" class="tab-content active"><div id="resumen-content"></div></section>
+        <section id="tab-negocios" class="tab-content"><div id="negocios-content"></div></section>
+        <section id="tab-hogar" class="tab-content"><div id="hogar-content"></div></section>
+        <section id="tab-historial" class="tab-content"><div id="historial-content"></div></section>
+        <section id="tab-config" class="tab-content"><div id="config-content"></div></section>
+    </main>
 
-<main class="app-main">
-<section id="dashboard" class="tab-content active">
-<div id="dashboard-content"></div>
-</section>
+    <!-- BOTÓN FLOTANTE PARA REGISTRAR -->
+    <button id="btn-agregar" class="btn-flotante" aria-label="Registrar">＋</button>
 
-<section id="ingresos" class="tab-content">
-<div id="ingresos-content"></div>
-</section>
+    <!-- NAVEGACIÓN INFERIOR -->
+    <nav class="nav-inferior">
+        <button class="nav-btn active" data-tab="resumen"><span>📊</span>Resumen</button>
+        <button class="nav-btn" data-tab="negocios"><span>🏪</span>Negocios</button>
+        <button class="nav-btn" data-tab="hogar"><span>🏠</span>Hogar</button>
+        <button class="nav-btn" data-tab="historial"><span>📈</span>Historial</button>
+        <button class="nav-btn" data-tab="config"><span>⚙️</span>Config</button>
+    </nav>
 
-<section id="gastos" class="tab-content">
-<div id="gastos-content"></div>
-</section>
+    <!-- VENTANA EMERGENTE -->
+    <div id="modal" class="modal">
+        <div class="modal-caja"><div id="modal-contenido"></div></div>
+    </div>
 
-<section id="flujos" class="tab-content">
-<div id="flujos-content"></div>
-</section>
+    <!-- AVISOS -->
+    <div id="aviso" class="aviso"></div>
 
-<section id="config" class="tab-content">
-<div id="config-content"></div>
-</section>
-</main>
+    <!-- Firebase (versión "compat", la que funciona con <script> normal) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 
-<footer class="app-footer">
-<p>Finanzas Hogar v2 • Confecciones J&L + Tienda Lissette • Sincronización activa</p>
-</footer>
-</div>
+    <!-- App -->
+    <script src="/js/almacenamiento.js?v=3.0"></script>
+    <script src="/js/calculos.js?v=3.0"></script>
+    <script src="/js/firebase-config.js?v=3.0"></script>
+    <script src="/js/app.js?v=3.0"></script>
+    <script src="/js/formularios.js?v=3.0"></script>
+    <script src="/js/dashboard.js?v=3.0"></script>
+    <script src="/js/negocios.js?v=3.0"></script>
+    <script src="/js/hogar.js?v=3.0"></script>
+    <script src="/js/historial.js?v=3.0"></script>
+    <script src="/js/configuracion.js?v=3.0"></script>
 
-<script src="js/firebase-config.js"></script>
-<script src="js/almacenamiento.js"></script>
-<script src="js/modulos-ingresos.js"></script>
-<script src="js/modulos-gastos.js"></script>
-<script src="js/modulos-flujos.js"></script>
-<script src="js/dashboard.js"></script>
-<script src="js/app.js"></script>
-
-<script>
-if ('serviceWorker' in navigator) {
-navigator.serviceWorker.register('service-worker.js')
-.then(reg => console.log('✅ Service Worker registrado'))
-.catch(err => console.warn('⚠️ Service Worker error:', err));
-}
-</script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js')
+                .catch(err => console.warn('⚠️ Service Worker:', err.message));
+        }
+    </script>
 </body>
 </html>

@@ -1,63 +1,59 @@
-const CACHE_NAME = 'finanzas-v2-1.0';
-const urlsToCache = [
+// ===== SERVICE WORKER =====
+// Estrategia: primero la red (para que siempre llegue la versión nueva),
+// y si no hay internet, lo guardado en caché.
+const CACHE_NAME = 'finanzas-v3.0';
+
+const ARCHIVOS = [
     '/',
     '/index.html',
     '/manifest.json',
-    '/css/estilos.css',
-    '/css/dashboard.css',
-    '/js/firebase-config.js',
-    '/js/almacenamiento.js',
-    '/js/modulos-ingresos.js',
-    '/js/modulos-gastos.js',
-    '/js/modulos-flujos.js',
-    '/js/dashboard.js',
-    '/js/app.js'
+    '/css/estilos.css?v=3.0',
+    '/css/dashboard.css?v=3.0',
+    '/js/almacenamiento.js?v=3.0',
+    '/js/calculos.js?v=3.0',
+    '/js/firebase-config.js?v=3.0',
+    '/js/app.js?v=3.0',
+    '/js/formularios.js?v=3.0',
+    '/js/dashboard.js?v=3.0',
+    '/js/negocios.js?v=3.0',
+    '/js/hogar.js?v=3.0',
+    '/js/historial.js?v=3.0',
+    '/js/configuracion.js?v=3.0'
 ];
 
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(urlsToCache))
+            .then(cache => cache.addAll(ARCHIVOS))
             .then(() => self.skipWaiting())
     );
 });
 
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames.map(cacheName => {
-                    if (cacheName !== CACHE_NAME) {
-                        return caches.delete(cacheName);
-                    }
-                })
-            );
-        }).then(() => self.clients.claim())
+        caches.keys()
+            .then(nombres => Promise.all(nombres.filter(n => n !== CACHE_NAME).map(n => caches.delete(n))))
+            .then(() => self.clients.claim())
     );
 });
 
 self.addEventListener('fetch', event => {
+    const req = event.request;
+    if (req.method !== 'GET') return;
+
+    const url = new URL(req.url);
+    // Solo manejar archivos de esta misma página (Firebase va directo a la red)
+    if (url.origin !== self.location.origin) return;
+
     event.respondWith(
-        caches.match(event.request)
-            .then(response => {
-                if (response) {
-                    return response;
+        fetch(req)
+            .then(resp => {
+                if (resp && resp.status === 200) {
+                    const copia = resp.clone();
+                    caches.open(CACHE_NAME).then(cache => cache.put(req, copia));
                 }
-                return fetch(event.request)
-                    .then(response => {
-                        if (!response || response.status !== 200 || response.type !== 'basic') {
-                            return response;
-                        }
-                        const responseToCache = response.clone();
-                        caches.open(CACHE_NAME)
-                            .then(cache => {
-                                cache.put(event.request, responseToCache);
-                            });
-                        return response;
-                    })
-                    .catch(() => {
-                        return caches.match(event.request);
-                    });
+                return resp;
             })
+            .catch(() => caches.match(req).then(r => r || caches.match('/index.html')))
     );
 });

@@ -1,312 +1,147 @@
-// ===== FIREBASE CONFIG - REST API =====
-// Usa Firebase Realtime Database REST API en lugar del SDK
-// Esto evita todos los conflictos de módulos ES6
-
-const FIREBASE_CONFIG = {
+// ===== SINCRONIZACIÓN CON FIREBASE (Realtime Database) =====
+// Si quieres cambiar el proyecto, copia aquí los datos de:
+// Consola de Firebase → ⚙️ Configuración del proyecto → Tus apps → Configuración del SDK
+const firebaseConfig = {
+    apiKey: "AIzaSyAaJ9pG2kLXBnRfQqM8zZvXmKzB5xJ4dZ8",
+    authDomain: "finanzas-412ba.firebaseapp.com",
     databaseURL: "https://finanzas-412ba-default-rtdb.firebaseio.com",
-    apiKey: "AIzaSyAaJ9pG2kLXBnRfQqM8zZvXmKzB5xJ4dZ8"
+    projectId: "finanzas-412ba",
+    storageBucket: "finanzas-412ba.appspot.com"
 };
 
-let userId = localStorage.getItem('userId') || 'user_' + Date.now();
-if (!localStorage.getItem('userId')) {
-    localStorage.setItem('userId', userId);
-}
+// Carpeta en la base de datos para esta versión (la anterior usaba "finanzas")
+const RAIZ_FIREBASE = 'finanzas_v3';
 
-let isFirebaseConnected = false;
+const Sync = (() => {
+    let db = null;
+    let conectadoAhora = false;
+    let ultimoError = '';
+    let ultimaSync = null;
 
-// ===== INICIALIZACIÓN FIREBASE =====
-
-function initializeFirebase() {
-    console.log('🔄 Inicializando Firebase REST API...');
-    
-    // Verificar conectividad
-    checkFirebaseConnectivity().then(connected => {
-        isFirebaseConnected = connected;
-        if (connected) {
-            console.log('✅ Firebase conectado (REST API)');
-            setupSyncListeners();
-        } else {
-            console.warn('⚠️ Firebase no disponible - usando localStorage');
+    function iniciar() {
+        if (typeof firebase === 'undefined' || !firebase.database) {
+            ultimoError = 'No se pudo cargar Firebase (¿sin internet?)';
+            return;
         }
-    });
-    
-    return true;
-}
-
-// ===== VERIFICAR CONECTIVIDAD =====
-
-async function checkFirebaseConnectivity() {
-    try {
-        const response = await fetch(
-            `${FIREBASE_CONFIG.databaseURL}/.json?shallow=true&auth=${FIREBASE_CONFIG.apiKey}`,
-            { method: 'GET', mode: 'cors' }
-        );
-        return response.ok;
-    } catch (error) {
-        console.warn('⚠️ Error verificando Firebase:', error.message);
-        return false;
-    }
-}
-
-// ===== FUNCIONES SYNC A FIREBASE (REST API) =====
-
-async function syncIngresoToFirebase(ingreso) {
-    if (!isFirebaseConnected) return false;
-
-    try {
-        const id = ingreso.id || 'ingreso_' + Date.now();
-        const url = `${FIREBASE_CONFIG.databaseURL}/finanzas/ingresos/${id}.json?auth=${FIREBASE_CONFIG.apiKey}`;
-        
-        const response = await fetch(url, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                ...ingreso,
-                id: id,
-                ultimaSincronizacion: new Date().toISOString()
-            })
-        });
-
-        if (response.ok) {
-            console.log('✅ Ingreso sincronizado:', id);
-            return true;
-        } else {
-            console.error('❌ Error Firebase:', response.statusText);
-            return false;
-        }
-    } catch (error) {
-        console.error('❌ Error sincronizando ingreso:', error.message);
-        isFirebaseConnected = false;
-        return false;
-    }
-}
-
-async function syncGastoToFirebase(gasto) {
-    if (!isFirebaseConnected) return false;
-
-    try {
-        const id = gasto.id || 'gasto_' + Date.now();
-        const url = `${FIREBASE_CONFIG.databaseURL}/finanzas/gastos/${id}.json?auth=${FIREBASE_CONFIG.apiKey}`;
-        
-        const response = await fetch(url, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                ...gasto,
-                id: id,
-                ultimaSincronizacion: new Date().toISOString()
-            })
-        });
-
-        if (response.ok) {
-            console.log('✅ Gasto sincronizado:', id);
-            return true;
-        } else {
-            console.error('❌ Error Firebase:', response.statusText);
-            return false;
-        }
-    } catch (error) {
-        console.error('❌ Error sincronizando gasto:', error.message);
-        isFirebaseConnected = false;
-        return false;
-    }
-}
-
-async function syncConfigToFirebase(config) {
-    if (!isFirebaseConnected) return false;
-
-    try {
-        const url = `${FIREBASE_CONFIG.databaseURL}/finanzas/config.json?auth=${FIREBASE_CONFIG.apiKey}`;
-        
-        const response = await fetch(url, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                ...config,
-                ultimaActualizacion: new Date().toISOString()
-            })
-        });
-
-        if (response.ok) {
-            console.log('✅ Configuración sincronizada');
-            return true;
-        } else {
-            console.error('❌ Error Firebase:', response.statusText);
-            return false;
-        }
-    } catch (error) {
-        console.error('❌ Error sincronizando config:', error.message);
-        isFirebaseConnected = false;
-        return false;
-    }
-}
-
-async function deleteIngresoFromFirebase(id) {
-    if (!isFirebaseConnected) return false;
-
-    try {
-        const url = `${FIREBASE_CONFIG.databaseURL}/finanzas/ingresos/${id}.json?auth=${FIREBASE_CONFIG.apiKey}`;
-        
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' }
-        });
-
-        if (response.ok) {
-            console.log('✅ Ingreso eliminado de Firebase:', id);
-            return true;
-        } else {
-            console.error('❌ Error eliminando:', response.statusText);
-            return false;
-        }
-    } catch (error) {
-        console.error('❌ Error:', error.message);
-        isFirebaseConnected = false;
-        return false;
-    }
-}
-
-async function deleteGastoFromFirebase(id) {
-    if (!isFirebaseConnected) return false;
-
-    try {
-        const url = `${FIREBASE_CONFIG.databaseURL}/finanzas/gastos/${id}.json?auth=${FIREBASE_CONFIG.apiKey}`;
-        
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' }
-        });
-
-        if (response.ok) {
-            console.log('✅ Gasto eliminado de Firebase:', id);
-            return true;
-        } else {
-            console.error('❌ Error eliminando:', response.statusText);
-            return false;
-        }
-    } catch (error) {
-        console.error('❌ Error:', error.message);
-        isFirebaseConnected = false;
-        return false;
-    }
-}
-
-// ===== SYNC LISTENERS (Polling cada 5 segundos) =====
-
-function setupSyncListeners() {
-    if (!isFirebaseConnected) return;
-
-    // Escuchar cambios en ingresos
-    setInterval(async () => {
         try {
-            const url = `${FIREBASE_CONFIG.databaseURL}/finanzas/ingresos.json?auth=${FIREBASE_CONFIG.apiKey}`;
-            const response = await fetch(url);
-            
-            if (response.ok) {
-                const datos = await response.json() || {};
-                const almacenamiento = JSON.parse(localStorage.getItem('almacenamiento') || '{"ingresos":[]}');
-                almacenamiento.ingresos = Object.values(datos).filter(v => v !== null);
-                localStorage.setItem('almacenamiento', JSON.stringify(almacenamiento));
-                
-                window.dispatchEvent(new Event('sincronizacion'));
-            }
-        } catch (error) {
-            console.warn('⚠️ Error escuchando ingresos:', error.message);
+            if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+            db = firebase.database();
+        } catch (e) {
+            ultimoError = 'Error iniciando Firebase: ' + e.message;
+            console.error('❌', e);
+            return;
         }
-    }, 5000); // Cada 5 segundos
 
-    // Escuchar cambios en gastos
-    setInterval(async () => {
-        try {
-            const url = `${FIREBASE_CONFIG.databaseURL}/finanzas/gastos.json?auth=${FIREBASE_CONFIG.apiKey}`;
-            const response = await fetch(url);
-            
-            if (response.ok) {
-                const datos = await response.json() || {};
-                const almacenamiento = JSON.parse(localStorage.getItem('almacenamiento') || '{"gastos":[]}');
-                almacenamiento.gastos = Object.values(datos).filter(v => v !== null);
-                localStorage.setItem('almacenamiento', JSON.stringify(almacenamiento));
-                
-                window.dispatchEvent(new Event('sincronizacion'));
-            }
-        } catch (error) {
-            console.warn('⚠️ Error escuchando gastos:', error.message);
-        }
-    }, 5000); // Cada 5 segundos
+        db.ref('.info/connected').on('value', snap => {
+            conectadoAhora = snap.val() === true;
+        });
 
-    // Escuchar cambios en config
-    setInterval(async () => {
-        try {
-            const url = `${FIREBASE_CONFIG.databaseURL}/finanzas/config.json?auth=${FIREBASE_CONFIG.apiKey}`;
-            const response = await fetch(url);
-            
-            if (response.ok) {
-                const datos = await response.json();
-                if (datos) {
-                    const almacenamiento = JSON.parse(localStorage.getItem('almacenamiento') || '{}');
-                    almacenamiento.config = datos;
-                    localStorage.setItem('almacenamiento', JSON.stringify(almacenamiento));
-                    
-                    window.dispatchEvent(new Event('sincronizacion'));
+        escucharColeccion('movimientos');
+        escucharColeccion('inventarios');
+        escucharConfig();
+        recuperarDatosV2();
+    }
+
+    // Una sola vez por teléfono: traer lo que la versión 2 dejó en la nube
+    function recuperarDatosV2() {
+        if (localStorage.getItem('v2_nube_recuperado')) return;
+        db.ref('finanzas').once('value').then(snap => {
+            const v2 = snap.val();
+            const n = agregarFaltantesDesdeV2(v2);
+            localStorage.setItem('v2_nube_recuperado', '1');
+            if (n > 0) console.log(`✅ ${n} movimientos recuperados de la versión anterior`);
+        }).catch(e => console.warn('⚠️ No se pudo leer la versión anterior en la nube:', e.message));
+    }
+
+    // Combina lo de la nube con lo local, registro por registro.
+    // Gana la versión más reciente; nada se pierde.
+    function escucharColeccion(nombre) {
+        db.ref(`${RAIZ_FIREBASE}/${nombre}`).on('value', snap => {
+            const remoto = snap.val() || {};
+            const datos = obtenerDatos();
+            const mapa = new Map(datos[nombre].map(x => [x.id, x]));
+            let cambiosLocales = false;
+
+            Object.values(remoto).forEach(r => {
+                if (!r || !r.id) return;
+                const l = mapa.get(r.id);
+                if (!l || (r.actualizado || 0) > (l.actualizado || 0)) {
+                    mapa.set(r.id, r);
+                    cambiosLocales = true;
                 }
+            });
+
+            const porSubir = [];
+            mapa.forEach((v, id) => {
+                const r = remoto[id];
+                if (!r || (v.actualizado || 0) > (r.actualizado || 0)) porSubir.push(v);
+            });
+
+            if (cambiosLocales) {
+                datos[nombre] = Array.from(mapa.values());
+                guardarDatosLocal(datos);
+                avisarCambio();
             }
-        } catch (error) {
-            console.warn('⚠️ Error escuchando config:', error.message);
-        }
-    }, 5000); // Cada 5 segundos
-
-    console.log('✅ Sync listeners activos (polling cada 5s)');
-}
-
-// ===== OBTENER TODOS LOS DATOS =====
-
-async function getAllDataFromFirebase() {
-    if (!isFirebaseConnected) return null;
-
-    try {
-        const url = `${FIREBASE_CONFIG.databaseURL}/finanzas.json?auth=${FIREBASE_CONFIG.apiKey}`;
-        const response = await fetch(url);
-        
-        if (response.ok) {
-            return await response.json() || {};
-        } else {
-            return null;
-        }
-    } catch (error) {
-        console.error('❌ Error obteniendo datos:', error.message);
-        return null;
-    }
-}
-
-// ===== SINCRONIZACIÓN COMPLETA =====
-
-async function fullSyncToFirebase() {
-    if (!isFirebaseConnected) {
-        console.warn('⚠️ Firebase no disponible para sync completo');
-        return false;
+            porSubir.forEach(item => subir(nombre, item));
+            ultimaSync = new Date();
+            ultimoError = '';
+        }, error => {
+            ultimoError = 'Sin permiso para leer la nube: ' + error.message;
+            console.warn('⚠️', ultimoError);
+        });
     }
 
-    const almacenamiento = JSON.parse(localStorage.getItem('almacenamiento') || '{}');
-
-    if (almacenamiento.ingresos) {
-        for (const ingreso of almacenamiento.ingresos) {
-            await syncIngresoToFirebase(ingreso);
-        }
+    function escucharConfig() {
+        db.ref(`${RAIZ_FIREBASE}/config`).on('value', snap => {
+            const remoto = snap.val();
+            const local = obtenerConfig();
+            if (remoto && (remoto.actualizado || 0) > (local.actualizado || 0)) {
+                const datos = obtenerDatos();
+                datos.config = normalizarDatos({ config: remoto }).config;
+                guardarDatosLocal(datos);
+                avisarCambio();
+            } else if (!remoto || (local.actualizado || 0) > (remoto.actualizado || 0)) {
+                subirConfig(local);
+            }
+        }, error => {
+            ultimoError = 'Sin permiso para leer la nube: ' + error.message;
+        });
     }
 
-    if (almacenamiento.gastos) {
-        for (const gasto of almacenamiento.gastos) {
-            await syncGastoToFirebase(gasto);
-        }
+    function subir(nombre, item) {
+        if (!db || !item || !item.id) return;
+        db.ref(`${RAIZ_FIREBASE}/${nombre}/${item.id}`).set(copiaLimpia(item))
+            .catch(e => {
+                ultimoError = 'No se pudo guardar en la nube: ' + e.message;
+                console.warn('⚠️', ultimoError);
+            });
     }
 
-    if (almacenamiento.config) {
-        await syncConfigToFirebase(almacenamiento.config);
+    function subirConfig(config) {
+        if (!db) return;
+        db.ref(`${RAIZ_FIREBASE}/config`).set(copiaLimpia(config))
+            .catch(e => { ultimoError = 'No se pudo guardar la configuración: ' + e.message; });
     }
 
-    console.log('✅ Sincronización completa finalizada');
-    return true;
-}
+    function subirTodo() {
+        if (!db) return;
+        const datos = obtenerDatos();
+        datos.movimientos.forEach(m => subir('movimientos', m));
+        datos.inventarios.forEach(i => subir('inventarios', i));
+        subirConfig(datos.config);
+    }
 
-// ===== EXPORTAR PARA USO GLOBAL =====
-// (No usar módulos - todo es global)
+    function estado() {
+        if (!db) return { texto: '⚪ Sin sincronizar' + (ultimoError ? ' — ' + ultimoError : ' (solo en este teléfono)'), clase: 'gris' };
+        if (ultimoError) return { texto: '🟠 ' + ultimoError, clase: 'naranja' };
+        if (conectadoAhora) return { texto: '🟢 Sincronizado' + (ultimaSync ? ' · ' + ultimaSync.toLocaleTimeString() : ''), clase: 'verde' };
+        return { texto: '🟡 Sin conexión: los cambios se guardan aquí y se suben al volver el internet', clase: 'amarillo' };
+    }
+
+    return {
+        iniciar, subir, subirConfig, subirTodo, estado,
+        conectado: () => !!db && conectadoAhora
+    };
+})();
+
+window.Sync = Sync;

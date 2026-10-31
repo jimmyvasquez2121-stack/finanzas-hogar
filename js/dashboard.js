@@ -1,209 +1,118 @@
-// ===== MÓDULO DASHBOARD =====
+// ===== RESUMEN (DASHBOARD) =====
 
-// Renderizar dashboard principal
-function renderDashboard(contenedor, mes = null, año = null) {
-    if (!mes || !año) {
-        const hoy = new Date();
-        mes = hoy.getMonth() + 1;
-        año = hoy.getFullYear();
+function renderResumen(contenedor) {
+    const r = calcularMes(estado.mes, estado.año);
+
+    if (r.cantidadMovimientos === 0) {
+        contenedor.innerHTML = `
+            <div class="vacio grande">
+                <div class="vacio-icono">📭</div>
+                <p>No hay movimientos en ${nombreMes(estado.mes, estado.año)}.</p>
+                <button class="btn btn-primario" onclick="abrirSelectorRegistro()">➕ Registrar el primero</button>
+            </div>`;
+        return;
     }
-    
-    const resumenIngresos = obtenerResumenIngresos(mes, año);
-    const resumenGastos = obtenerResumenGastos(mes, año);
-    const flujos = calcularFlujosDelPeriodo(mes, año);
-    
-    const html = `
-        <div class="dashboard-container">
-            
-            <!-- SELECTOR DE PERÍODO -->
-            <div class="form-container" style="margin-bottom: 2rem;">
-                <div style="display: flex; gap: 1rem; align-items: flex-end;">
-                    <div style="flex: 1;">
-                        <label for="dashboard-mes">Mes:</label>
-                        <select id="dashboard-mes" style="padding: 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); width: 100%;">
-                            <option value="1" ${mes === 1 ? 'selected' : ''}>Enero</option>
-                            <option value="2" ${mes === 2 ? 'selected' : ''}>Febrero</option>
-                            <option value="3" ${mes === 3 ? 'selected' : ''}>Marzo</option>
-                            <option value="4" ${mes === 4 ? 'selected' : ''}>Abril</option>
-                            <option value="5" ${mes === 5 ? 'selected' : ''}>Mayo</option>
-                            <option value="6" ${mes === 6 ? 'selected' : ''}>Junio</option>
-                            <option value="7" ${mes === 7 ? 'selected' : ''}>Julio</option>
-                            <option value="8" ${mes === 8 ? 'selected' : ''}>Agosto</option>
-                            <option value="9" ${mes === 9 ? 'selected' : ''}>Septiembre</option>
-                            <option value="10" ${mes === 10 ? 'selected' : ''}>Octubre</option>
-                            <option value="11" ${mes === 11 ? 'selected' : ''}>Noviembre</option>
-                            <option value="12" ${mes === 12 ? 'selected' : ''}>Diciembre</option>
-                        </select>
-                    </div>
-                    <div style="flex: 1;">
-                        <label for="dashboard-año">Año:</label>
-                        <input type="number" id="dashboard-año" min="2020" max="2099" value="${año}" style="padding: 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); width: 100%;">
-                    </div>
-                    <button id="btn-cargar-periodo" class="btn btn-primary" style="width: auto;">📅 Cargar</button>
-                </div>
-            </div>
-            
-            <!-- ESTADÍSTICAS PRINCIPALES -->
-            <div class="stats-grid">
-                <div class="stat-card ingreso">
-                    <div class="stat-card-icon">📈</div>
-                    <div class="stat-card-label">Total Ingresos</div>
-                    <div class="stat-card-value">$${resumenIngresos.totalMonto.toFixed(2)}</div>
-                    <div class="stat-card-sublabel">${resumenIngresos.cantidad} registros</div>
-                </div>
-                
-                <div class="stat-card ganancia">
-                    <div class="stat-card-icon">💰</div>
-                    <div class="stat-card-label">Ganancia Bruta</div>
-                    <div class="stat-card-value">$${resumenIngresos.totalGanancia.toFixed(2)}</div>
-                    <div class="stat-card-sublabel">22% de ingresos</div>
-                </div>
-                
-                <div class="stat-card costo">
-                    <div class="stat-card-icon">🏭</div>
-                    <div class="stat-card-label">Costo Base</div>
-                    <div class="stat-card-value">$${resumenIngresos.totalCosto.toFixed(2)}</div>
-                    <div class="stat-card-sublabel">78% de ingresos</div>
-                </div>
-                
-                <div class="stat-card diezmo">
-                    <div class="stat-card-icon">🙏</div>
-                    <div class="stat-card-label">Diezmos</div>
-                    <div class="stat-card-value">$${resumenIngresos.totalDiezmo.toFixed(2)}</div>
-                    <div class="stat-card-sublabel">10% de ganancia</div>
-                </div>
-            </div>
-            
-            <!-- FLUJOS DUALES -->
-            <h3 style="font-size: 1.4rem; color: var(--primary); margin: 2rem 0 1rem 0; font-weight: 700;">📊 Flujos de Caja Disponibles</h3>
-            
-            <div class="flujos-container">
-                <div class="flujo-card ganancia">
-                    <div class="flujo-title">
-                        <span>💰</span> Flujo de Ganancia (22%)
-                    </div>
-                    <div class="flujo-item">
-                        <span class="flujo-label">Entrada Ganancia</span>
-                        <span class="flujo-valor" style="color: var(--success);">+$${flujos.flujoGanancia.entrada.toFixed(2)}</span>
-                    </div>
-                    <div class="flujo-item">
-                        <span class="flujo-label">- Diezmo</span>
-                        <span class="flujo-valor" style="color: var(--danger);">-$${flujos.flujoGanancia.diezmo.toFixed(2)}</span>
-                    </div>
-                    <div class="flujo-item">
-                        <span class="flujo-label">- Gastos Familiares</span>
-                        <span class="flujo-valor" style="color: var(--danger);">-$${flujos.flujoGanancia.gastosFamiliares.toFixed(2)}</span>
-                    </div>
-                    <div class="flujo-item disponible">
-                        <span class="flujo-label">✅ Disponible</span>
-                        <span class="flujo-valor">$${flujos.flujoGanancia.disponible.toFixed(2)}</span>
-                    </div>
-                </div>
-                
-                <div class="flujo-card costo">
-                    <div class="flujo-title">
-                        <span>🏭</span> Flujo de Costo (78%)
-                    </div>
-                    <div class="flujo-item">
-                        <span class="flujo-label">Entrada Costo</span>
-                        <span class="flujo-valor" style="color: var(--success);">+$${flujos.flujoCosto.entrada.toFixed(2)}</span>
-                    </div>
-                    <div class="flujo-item">
-                        <span class="flujo-label">- Reinversión</span>
-                        <span class="flujo-valor" style="color: var(--danger);">-$${flujos.flujoCosto.reinversion.toFixed(2)}</span>
-                    </div>
-                    <div class="flujo-item disponible">
-                        <span class="flujo-label">✅ Disponible</span>
-                        <span class="flujo-valor">$${flujos.flujoCosto.disponible.toFixed(2)}</span>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- GASTOS -->
-            <h3 style="font-size: 1.4rem; color: var(--primary); margin: 2rem 0 1rem 0; font-weight: 700;">💳 Gastos del Período</h3>
-            
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-card-icon">🏭</div>
-                    <div class="stat-card-label">Reinversión</div>
-                    <div class="stat-card-value" style="color: var(--warning);">-$${resumenGastos.gastoReinversion.toFixed(2)}</div>
-                    <div class="stat-card-sublabel">${resumenGastos.cantidadReinversion} compras</div>
-                </div>
-                
-                <div class="stat-card">
-                    <div class="stat-card-icon">👨‍👩‍👧</div>
-                    <div class="stat-card-label">Gastos Familiares</div>
-                    <div class="stat-card-value" style="color: var(--danger);">-$${resumenGastos.gastoFamiliar.toFixed(2)}</div>
-                    <div class="stat-card-sublabel">${resumenGastos.cantidadFamiliar} gastos</div>
-                </div>
-                
-                <div class="stat-card">
-                    <div class="stat-card-icon">💸</div>
-                    <div class="stat-card-label">Total Gastos</div>
-                    <div class="stat-card-value" style="color: var(--danger);">-$${resumenGastos.totalGastos.toFixed(2)}</div>
-                    <div class="stat-card-sublabel">${resumenGastos.cantidad} transacciones</div>
-                </div>
-            </div>
-            
-            <!-- DISPONIBILIDAD TOTAL -->
-            <div class="alert alert-success" style="margin-top: 2rem;">
-                <div class="alert-icon">✅</div>
-                <div class="alert-content">
-                    <h4>Disponibilidad Total del Período</h4>
-                    <p style="font-size: 1.3rem; margin-top: 0.5rem; font-weight: 700;">
-                        <strong>$${flujos.disponibilidadTotal.toFixed(2)}</strong>
-                        (Ganancia: $${flujos.flujoGanancia.disponible.toFixed(2)} + Costo: $${flujos.flujoCosto.disponible.toFixed(2)})
-                    </p>
-                </div>
-            </div>
-            
-            <!-- ANÁLISIS RÁPIDO -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
-                <div style="background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow-sm);">
-                    <h4 style="color: var(--primary); margin-bottom: 1rem;">📊 Promedio por Ingreso</h4>
-                    <div style="font-size: 0.9rem; line-height: 1.8;">
-                        <div><strong>Monto Promedio:</strong> $${resumenIngresos.promedioPorIngreso.toFixed(2)}</div>
-                        <div><strong>Ganancia Promedio:</strong> $${(resumenIngresos.totalGanancia / Math.max(resumenIngresos.cantidad, 1)).toFixed(2)}</div>
-                        <div><strong>Diezmo Promedio:</strong> $${(resumenIngresos.totalDiezmo / Math.max(resumenIngresos.cantidad, 1)).toFixed(2)}</div>
-                    </div>
-                </div>
-                
-                <div style="background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow-sm);">
-                    <h4 style="color: var(--primary); margin-bottom: 1rem;">🎯 Eficiencia</h4>
-                    <div style="font-size: 0.9rem; line-height: 1.8;">
-                        <div><strong>% Ganancia Gastado (Familia):</strong> ${resumenIngresos.totalGanancia > 0 ? ((resumenGastos.gastoFamiliar / resumenIngresos.totalGanancia) * 100).toFixed(1) : 0}%</div>
-                        <div><strong>% Costo Gastado (Reinversión):</strong> ${resumenIngresos.totalCosto > 0 ? ((resumenGastos.gastoReinversion / resumenIngresos.totalCosto) * 100).toFixed(1) : 0}%</div>
-                        <div><strong>% Ganancia para Diezmo:</strong> ${resumenIngresos.totalGanancia > 0 ? ((resumenIngresos.totalDiezmo / resumenIngresos.totalGanancia) * 100).toFixed(1) : 0}%</div>
-                    </div>
-                </div>
+
+    const positivo = r.resultado >= 0;
+    const alertas = [];
+
+    if (r.sinAsignar.cantidad > 0) {
+        alertas.push(`<div class="alerta alerta-amarilla clicable" data-ir="sin-asignar">
+            ⚠️ <strong>${r.sinAsignar.cantidad} movimientos sin negocio</strong> (vienen de la versión anterior).
+            Toca aquí para asignarlos: hasta entonces la utilidad no es exacta.</div>`);
+    }
+    if (r.utilidadNegocios + r.otrosIngresos - r.diezmo < r.totalGastosHogar) {
+        alertas.push(`<div class="alerta alerta-roja">
+            🔴 Los gastos del hogar (${dinero(r.totalGastosHogar)}) son mayores que lo que dejaron los negocios
+            después del diezmo (${dinero(r.disponibleFamilia)}). La diferencia sale del capital de los negocios.</div>`);
+    }
+    if (r.variacionInventario < 0) {
+        alertas.push(`<div class="alerta alerta-amarilla">
+            📉 El inventario bajó unos <strong>${dinero(Math.abs(r.variacionInventario))}</strong> este mes:
+            se repuso menos mercadería de la que se vendió.</div>`);
+    }
+    if (r.ivaPorPagar > 0) {
+        alertas.push(`<div class="alerta alerta-azul">
+            🧾 IVA estimado por pagar a Hacienda: <strong>${dinero(r.ivaPorPagar)}</strong> (no es dinero tuyo).</div>`);
+    }
+    if (r.reservaSugerida > 0) {
+        alertas.push(`<div class="alerta alerta-verde">
+            💚 Sobró dinero. Sugerencia: aparta <strong>${dinero(r.reservaSugerida)}</strong> para la reserva del negocio.</div>`);
+    }
+    const estimados = r.negocios.filter(n => n.cantidad > 0 && n.metodoCosto !== 'conteo');
+    if (estimados.length > 0) {
+        alertas.push(`<div class="alerta alerta-gris">
+            ℹ️ El costo de ${estimados.map(n => esc(n.negocio.nombre)).join(', ')} es aproximado.
+            Registra el conteo de inventario al cierre de cada mes para que sea exacto.</div>`);
+    }
+
+    contenedor.innerHTML = `
+        <div class="tarjeta-resultado ${positivo ? 'bien' : 'mal'}">
+            <div class="tr-label">Resultado familiar del mes</div>
+            <div class="tr-valor">${dinero(r.resultado)}</div>
+            <div class="tr-texto">${positivo
+                ? 'Lo que dejaron los negocios alcanzó para el diezmo y los gastos del hogar.'
+                : `La familia gastó ${dinero(Math.abs(r.resultado))} más de lo que dejaron los negocios.`}</div>
+        </div>
+
+        <div class="tarjeta">
+            <h3 class="tarjeta-titulo">¿Cómo se calcula?</h3>
+            <div class="cascada">
+                <div class="fila"><span>🏪 Utilidad de los negocios</span><span class="${claseSigno(r.utilidadNegocios)}">${dinero(r.utilidadNegocios)}</span></div>
+                ${r.otrosIngresos ? `<div class="fila"><span>＋ Otros ingresos del hogar</span><span>${dinero(r.otrosIngresos)}</span></div>` : ''}
+                <div class="fila"><span>－ Diezmo (${r.pctDiezmo}%)</span><span class="negativo">${menos(r.diezmo)}</span></div>
+                <div class="fila subtotal"><span>＝ Disponible para la familia</span><span class="${claseSigno(r.disponibleFamilia)}">${dinero(r.disponibleFamilia)}</span></div>
+                <div class="fila"><span>－ Gastos del hogar</span><span class="negativo">${menos(r.totalGastosHogar)}</span></div>
+                <div class="fila total"><span>＝ Resultado</span><span class="${claseSigno(r.resultado)}">${dinero(r.resultado)}</span></div>
             </div>
         </div>
+
+        ${alertas.join('')}
+
+        <h3 class="seccion-titulo">Negocios</h3>
+        <div class="grid-negocios">
+            ${r.negocios.filter(n => n.cantidad > 0 || n.negocio.activo !== false).map(n => `
+                <div class="tarjeta-negocio clicable" data-negocio="${esc(n.negocio.id)}">
+                    <div class="tn-nombre">${n.negocio.tipo === 'taller' ? '🧵' : '🏪'} ${esc(n.negocio.nombre)}</div>
+                    <div class="tn-fila"><span>Ventas</span><span>${dinero(n.ventasNetas)}</span></div>
+                    <div class="tn-fila"><span>Utilidad</span><strong class="${claseSigno(n.utilidad)}">${dinero(n.utilidad)}</strong></div>
+                    <div class="tn-pie">
+                        ${n.ventasNetas > 0 ? `<span class="chip">${n.margenPorcentaje}% de las ventas</span>` : '<span class="chip gris">Sin ventas</span>'}
+                        ${n.cantidad > 0 ? `<span class="chip ${n.metodoCosto === 'conteo' ? 'verde' : 'gris'}">${n.metodoCosto === 'conteo' ? '✓ Con conteo' : 'Aproximado'}</span>` : ''}
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+
+        <div class="tarjeta">
+            <h3 class="tarjeta-titulo">🏠 Gastos del hogar</h3>
+            ${htmlBarrasCategorias(r.gastosHogarPorCategoria, 'gastoHogar', r.totalGastosHogar)}
+        </div>
     `;
-    
-    contenedor.innerHTML = html;
-    
-    // Listener para cambio de período
-    const btnCargar = contenedor.querySelector('#btn-cargar-periodo');
-    const selectMes = contenedor.querySelector('#dashboard-mes');
-    const inputAño = contenedor.querySelector('#dashboard-año');
-    
-    btnCargar.addEventListener('click', () => {
-        const nuevoMes = parseInt(selectMes.value);
-        const nuevoAño = parseInt(inputAño.value);
-        renderDashboard(contenedor, nuevoMes, nuevoAño);
+
+    contenedor.querySelectorAll('[data-negocio]').forEach(el => {
+        el.addEventListener('click', () => {
+            estado.negocioSeleccionado = el.dataset.negocio;
+            cambiarTab('negocios');
+        });
+    });
+    const sa = contenedor.querySelector('[data-ir="sin-asignar"]');
+    if (sa) sa.addEventListener('click', () => {
+        estado.negocioSeleccionado = 'sin-asignar';
+        cambiarTab('negocios');
     });
 }
 
-// Renderizar tarjeta rápida de estadísticas
-function renderTarjetaRapida(contenedor, titulo, icono, valor, subtitulo, color) {
-    const html = `
-        <div class="stat-card" style="border-left-color: ${color};">
-            <div class="stat-card-icon">${icono}</div>
-            <div class="stat-card-label">${titulo}</div>
-            <div class="stat-card-value" style="color: ${color};">${valor}</div>
-            <div class="stat-card-sublabel">${subtitulo}</div>
-        </div>
-    `;
-    
-    contenedor.innerHTML = html;
+// Barras horizontales por categoría
+function htmlBarrasCategorias(grupos, tipo, total) {
+    const filas = Object.entries(grupos).sort((a, b) => b[1] - a[1]);
+    if (filas.length === 0) return '<div class="vacio">Sin gastos registrados</div>';
+    return `<div class="barras">${filas.map(([cat, monto]) => {
+        const pct = total > 0 ? Math.round(monto / total * 100) : 0;
+        return `
+            <div class="barra-fila">
+                <div class="barra-texto"><span>${esc(nombreCategoria(tipo, cat))}</span><span>${dinero(monto)} · ${pct}%</span></div>
+                <div class="barra-fondo"><div class="barra-relleno" style="width:${pct}%"></div></div>
+            </div>`;
+    }).join('')}</div>`;
 }

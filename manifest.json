@@ -1,7 +1,7 @@
 {
-  "name": "Finanzas Inteligentes - Control de Flujos",
-  "short_name": "Finanzas v2",
-  "description": "Control inteligente de finanzas familiares con flujos de caja separados",
+  "name": "Finanzas Inteligentes",
+  "short_name": "Finanzas",
+  "description": "Control inteligente de finanzas familiares y de cada negocio",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
