@@ -72,6 +72,7 @@ const CONFIG_INICIAL = {
     porcentajeDiezmo: 10,
     diezmoIncluyeOtrosIngresos: true,
     porcentajeReserva: 10,
+    pinAdmin: '1234',
     negocios: [
         { id: 'empresa_1', nombre: 'Taller de Costura', tipo: 'taller', margenEstimado: 30, sujetoIVA: true, activo: true },
         { id: 'empresa_2', nombre: 'Tienda 1', tipo: 'tienda', margenEstimado: 22, sujetoIVA: false, activo: true },
@@ -143,7 +144,8 @@ function normalizarDatos(datos) {
         version: 3,
         config,
         movimientos: aLista(datos.movimientos),
-        inventarios: aLista(datos.inventarios)
+        inventarios: aLista(datos.inventarios),
+        aguinaldos: aLista(datos.aguinaldos)
     };
 }
 
@@ -425,7 +427,7 @@ function importarDatos(texto) {
     const datos = obtenerDatos();
     let agregados = 0;
 
-    ['movimientos', 'inventarios'].forEach(coleccion => {
+    ['movimientos', 'inventarios', 'aguinaldos'].forEach(coleccion => {
         const mapa = new Map(datos[coleccion].map(x => [x.id, x]));
         aLista(entrada[coleccion]).forEach(x => {
             const actual = mapa.get(x.id);

@@ -1,7 +1,7 @@
 // ===== SERVICE WORKER =====
 // Estrategia: primero la red (para que siempre llegue la versión nueva),
 // y si no hay internet, lo guardado en caché.
-const CACHE_NAME = 'finanzas-v3.0';
+const CACHE_NAME = 'finanzas-v3.1';
 
 const ARCHIVOS = [
     '/',
@@ -18,7 +18,8 @@ const ARCHIVOS = [
     '/js/negocios.js?v=3.0',
     '/js/hogar.js?v=3.0',
     '/js/historial.js?v=3.0',
-    '/js/configuracion.js?v=3.0'
+    '/js/configuracion.js?v=3.0',
+    '/js/aguinaldos.js?v=3.0'
 ];
 
 self.addEventListener('install', event => {

@@ -26,6 +26,8 @@ function renderHogar(contenedor) {
             <button class="btn btn-accion" data-nuevo="ingresoHogar">💵 Otro ingreso</button>
         </div>
 
+        <button class="btn btn-secundario" id="ir-aguinaldos" style="margin-bottom:0.9rem">🎁 Aguinaldos del personal</button>
+
         <div class="tarjeta">
             <h3 class="tarjeta-titulo">¿En qué se fue?</h3>
             ${htmlBarrasCategorias(r.gastosHogarPorCategoria, 'gastoHogar', r.totalGastosHogar)}
@@ -39,4 +41,6 @@ function renderHogar(contenedor) {
         b.addEventListener('click', () => abrirFormularioMovimiento({ tipo: b.dataset.nuevo, ambito: 'hogar' }));
     });
     conectarListaMovimientos(contenedor);
+    const ia = contenedor.querySelector('#ir-aguinaldos');
+    if (ia) ia.addEventListener('click', () => cambiarTab('aguinaldos'));
 }

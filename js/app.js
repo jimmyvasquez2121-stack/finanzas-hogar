@@ -89,13 +89,14 @@ function cambiarTab(tab) {
 function renderTabActual() {
     document.getElementById('periodo-texto').textContent = nombreMes(estado.mes, estado.año);
     // El selector de mes no aplica en configuración
-    document.getElementById('barra-periodo').style.display = estado.tab === 'config' ? 'none' : '';
+    document.getElementById('barra-periodo').style.display = (estado.tab === 'config' || estado.tab === 'aguinaldos') ? 'none' : '';
 
     switch (estado.tab) {
         case 'resumen': renderResumen(document.getElementById('resumen-content')); break;
         case 'negocios': renderNegocios(document.getElementById('negocios-content')); break;
         case 'hogar': renderHogar(document.getElementById('hogar-content')); break;
         case 'historial': renderHistorial(document.getElementById('historial-content')); break;
+        case 'aguinaldos': renderAguinaldos(document.getElementById('aguinaldos-content')); break;
         case 'config': renderConfiguracion(document.getElementById('config-content')); break;
     }
 }

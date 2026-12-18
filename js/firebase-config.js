@@ -38,6 +38,7 @@ const Sync = (() => {
 
         escucharColeccion('movimientos');
         escucharColeccion('inventarios');
+        escucharColeccion('aguinaldos');
         escucharConfig();
         recuperarDatosV2();
     }
